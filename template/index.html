@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medicine Storage Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        @media print {
+            body * { visibility: hidden; }
+            #printArea, #printArea * { visibility: visible; }
+            #printArea { position: absolute; left: 0; top: 0; width: 100%; color: black !important; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen p-6">
+
+    <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <div class="lg:col-span-2 space-y-6">
+            <div class="flex justify-between items-center bg-gray-900 p-4 rounded-xl border border-gray-800 no-print">
+                <div>
+                    <h1 class="text-2xl font-bold text-emerald-400">💊 Smart Med Storage</h1>
+                    <p class="text-xs text-gray-400">Welcome back, {{ username }}</p>
+                </div>
+                <div class="flex space-x-2">
+                    <a href="/add" class="bg-emerald-500 hover:bg-emerald-600 text-gray-950 text-xs font-bold px-4 py-2 rounded-lg transition">
+                        + Add Stock
+                    </a>
+                    <a href="/logout" class="bg-gray-800 text-red-400 border border-gray-700 text-xs font-bold px-3 py-2 rounded-lg transition">
+                        Logout 🚪
+                    </a>
+                </div>
+            </div>
+
+            <div class="no-print">
+                <input type="text" id="searchInput" onkeyup="searchMedicine()" placeholder="🔍 Type Medicine Name or Location to search..." class="w-full p-3 bg-gray-900 border border-gray-800 rounded-xl text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none placeholder-gray-500 font-semibold shadow-xl">
+            </div>
+
+            <div class="bg-gray-900 rounded-xl border border-gray-800 overflow-hidden shadow-2xl no-print">
+                <table class="w-full text-left border-collapse" id="medTable">
+                    <thead>
+                        <tr class="bg-gray-800 text-gray-300 text-xs uppercase border-b border-gray-700">
+                            <th class="p-3">Medicine Name</th>
+                            <th class="p-3">Qty Left</th>
+                            <th class="p-3">Price</th>
+                            <th class="p-3 text-center">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-800">
+                        {% for med in medicines %}
+                        <tr class="{% if med.expiry_date < today %} bg-red-950/20 text-red-300 {% elif med.quantity <= 5 %} bg-yellow-950/10 text-yellow-200 {% else %} hover:bg-gray-850 {% endif %} transition">
+                            <td class="p-3 font-semibold med-name">
+                                {{ med.name }}
+                                <span class="block text-xs text-gray-400 font-normal">{{ med.company }} | <span class="text-emerald-500 font-mono">{{ med.location }}</span></span>
+                            </td>
+                            <td class="p-3 font-mono text-sm" id="stock-{{ med.name|replace(' ', '_') }}">{{ med.quantity }}</td>
+                            <td class="p-3 font-mono text-sm">₹{{ med.price }}</td>
+                            <td class="p-3 text-center space-x-1">
+                                <button onclick="addToCart('{{ med.name }}', {{ med.price }}, {{ med.quantity }})" class="text-xs bg-emerald-500 hover:bg-emerald-600 text-gray-950 px-2.5 py-1.5 rounded font-bold transition">
+                                    + Add To Cart
+                                </button>
+                                <a href="/edit/{{ med.id }}" class="text-xs bg-gray-800 text-gray-400 border border-gray-700 px-2 py-1.5 rounded hover:text-white transition">
+                                    ✏️
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-5 flex flex-col justify-between h-[fit-content] shadow-2xl no-print">
+            <div>
+                <h2 class="text-lg font-bold text-emerald-400 border-b border-gray-800 pb-3 mb-4 flex items-center justify-between">
+                    <span>🛒 Active Cart</span>
+                    <span id="cartCount" class="bg-emerald-500 text-gray-950 text-xs px-2 py-0.5 rounded-full font-bold">0 Items</span>
+                </h2>
+                
+                <div id="cartItemsContainer" class="space-y-3 min-h-[150px] max-h-[300px] overflow-y-auto pr-1 text-sm">
+                    <p class="text-gray-500 text-center pt-8">No medicines added to cart yet.</p>
+                </div>
+            </div>
+
+            <div class="border-t border-gray-800 pt-4 mt-6 space-y-4">
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-400 font-medium">Cart Total:</span>
+                    <span class="text-2xl font-extrabold text-emerald-400 font-mono">₹<span id="cartTotal">0</span></span>
+                </div>
+                
+                <button onclick="checkoutAndPrint()" class="w-full bg-emerald-500 hover:bg-emerald-600 text-gray-950 font-bold py-3 rounded-xl transition shadow-lg shadow-emerald-500/10 flex items-center justify-center space-x-2">
+                    <span>🖨️ Print Bill & Update Stock</span>
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <div id="printArea" class="hidden bg-white text-gray-900 p-6 rounded-lg w-full max-w-sm mx-auto font-sans">
+        <div class="text-center border-b border-gray-300 pb-2 mb-4">
+            <h2 class="text-xl font-bold tracking-wide">🛒 INVOICE RECEIPT</h2>
+            <p class="text-xs text-gray-500">Smart Medicine Management System</p>
+            <p class="text-[10px] text-gray-400" id="printDate"></p>
+        </div>
+        <table class="w-full text-xs text-left border-collapse">
+            <thead>
+                <tr class="border-b border-gray-300 text-gray-600">
+                    <th class="pb-1">Item Name</th>
+                    <th class="pb-1 text-center">Qty</th>
+                    <th class="pb-1 text-right">Price</th>
+                </tr>
+            </thead>
+            <tbody id="printTableBody" class="divide-y divide-gray-100">
+                </tbody>
+        </table>
+        <div class="border-t border-dashed border-gray-400 pt-3 mt-4 flex justify-between items-center">
+            <span class="text-sm font-bold">Grand Total:</span>
+            <span class="text-base font-extrabold text-gray-900 font-mono">₹<span id="printGrandTotal">0</span></span>
+        </div>
+        <div class="text-center text-[10px] text-gray-400 mt-6 border-t border-gray-100 pt-2">
+            Thank you! Visit Again.
+        </div>
+    </div>
+
+    <script>
+        var cart = {};
+
+        // 1. Live Search Box Logic
+        function searchMedicine() {
+            var input = document.getElementById("searchInput").value.toLowerCase();
+            var table = document.getElementById("medTable");
+            var tr = table.getElementsByTagName("tr");
+            for (var i = 1; i < tr.length; i++) {
+                var nameTd = tr[i].getElementsByClassName("med-name")[0];
+                if (nameTd) {
+                    var text = nameTd.textContent || nameTd.innerText;
+                    tr[i].style.display = text.toLowerCase().indexOf(input) > -1 ? "" : "none";
+                }
+            }
+        }
+
+        // 2. Add To Cart System
+        function addToCart(name, price, maxQty) {
+            if (cart[name]) {
+                if (cart[name].qty >= maxQty) {
+                    alert("Alert: Stock mein isse zyada dawa nahi hai!");
+                    return;
+                }
+                cart[name].qty += 1;
+            } else {
+                cart[name] = { price: price, qty: 1, max: maxQty };
+            }
+            renderCart();
+        }
+
+        // 3. Change Qty Inside Cart Directly
+        function changeCartQty(name, newQty) {
+            var qty = parseInt(newQty) || 0;
+            if (qty <= 0) {
+                delete cart[name];
+            } else if (qty > cart[name].max) {
+                alert("Alert: Stock limit cross ho rahi hai!");
+                cart[name].qty = cart[name].max;
+            } else {
+                cart[name].qty = qty;
+            }
+            renderCart();
+        }
+
+        // 4. Remove Item From Cart
+        function removeFromCart(name) {
+            delete cart[name];
+            renderCart();
+        }
+
+        // 5. Render Cart UI Screen
+        function renderCart() {
+            var container = document.getElementById("cartItemsContainer");
+            var totalSpan = document.getElementById("cartTotal");
+            var countSpan = document.getElementById("cartCount");
+            
+            container.innerHTML = "";
+            var total = 0;
+            var itemCount = 0;
+
+            var keys = Object.keys(cart);
+            if (keys.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 text-center pt-8">No medicines added to cart yet.</p>';
+                totalSpan.innerText = "0";
+                countSpan.innerText = "0 Items";
+                return;
+            }
+
+            keys.forEach(function(name) {
+                var item = cart[name];
+                var rowTotal = item.price * item.qty;
+                total += rowTotal;
+                itemCount += item.qty;
+
+                var itemHtml = `
+                    <div class="bg-gray-800 border border-gray-750 p-3 rounded-lg flex justify-between items-center">
+                        <div class="w-1/2">
+                            <p class="font-bold text-white truncate">${name}</p>
+                            <p class="text-xs text-emerald-400 font-mono">₹${item.price} / unit</p>
+                        </div>
+                        <div class="flex items-center space-x-2 w-1/2 justify-end">
+                            <input type="number" min="1" max="${item.max}" value="${item.qty}" onchange="changeCartQty('${name}', this.value)" class="w-14 p-1 bg-gray-900 border border-gray-700 text-white font-bold rounded text-center font-mono">
+                            <button onclick="removeFromCart('${name}')" class="text-red-400 hover:text-red-500 text-xs font-bold pl-1">❌</button>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += itemHtml;
+            });
+
+            totalSpan.innerText = total;
+            countSpan.innerText = itemCount + " Items";
+        }
+
+        // 6. Checkout, Print receipt and Loop-Update Backend Stock
+        function checkoutAndPrint() {
+            var keys = Object.keys(cart);
+            if (keys.length === 0) {
+                alert("Cart khali hai bhai! Pehle dawa add karo.");
+                return;
+            }
+
+            // Fill Print Receipt Table Data
+            var printBody = document.getElementById("printTableBody");
+            printBody.innerHTML = "";
+            var grandTotal = document.getElementById("cartTotal").innerText;
+            document.getElementById("printGrandTotal").innerText = grandTotal;
+            document.getElementById("printDate").innerText = "Date: " + new Date().toLocaleString();
+
+            keys.forEach(function(name) {
+                var item = cart[name];
+                var tr = `
+                    <tr class="border-b border-gray-100">
+                        <td class="py-2 text-gray-800 font-medium">${name}</td>
+                        <td class="py-2 text-center font-mono">${item.qty}</td>
+                        <td class="py-2 text-right font-mono">₹${item.price * item.qty}</td>
+                    </tr>
+                `;
+                printBody.innerHTML += tr;
+            });
+
+            // Trigger System Printer Window
+            window.print();
+
+            // Loop and submit data to server one by one to minus quantity from database
+            var promises = keys.map(function(name) {
+                var formData = new FormData();
+                formData.append('sell_qty', cart[name].qty);
+                
+                return fetch('/sell/' + encodeURIComponent(name), {
+                    method: 'POST',
+                    body: formData
+                });
+            });
+
+            // After all updates finish, clear cart and reload dashboard
+            Promise.all(promises).then(function() {
+                cart = {};
+                window.location.reload();
+            }).catch(function(err) {
+                console.error("Stock update failed: ", err);
+                window.location.reload();
+            });
+        }
+    </script>
+</body>
+</html>

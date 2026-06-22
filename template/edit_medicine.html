@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Medicine</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen flex items-center justify-center p-4">
+
+    <div class="bg-gray-900 border border-gray-800 p-8 rounded-xl shadow-2xl w-full max-w-md">
+        <h2 class="text-2xl font-bold text-yellow-400 mb-6 text-center">✏️ Edit Medicine Details</h2>
+        
+        <form action="/edit/{{ medicine.id }}" method="POST" class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-300">Medicine Name</label>
+                <select id="medSelect" name="name" onchange="updateCompany()" required class="mt-1 block w-full p-2.5 bg-gray-800 border border-gray-700 rounded-lg text-white focus:ring-2 focus:ring-yellow-500 focus:outline-none">
+                    <option value="{{ medicine.name }}" selected>{{ medicine.name }}</option>
+                    
+                    <optgroup label="Fever & Pain Killers">
+                        <option value="Paracetamol 650" data-company="Micro Labs">Paracetamol 650 (Dolo)</option>
+                        <option value="Combiflam" data-company="Sanofi">Combiflam</option>
+                        <option value="Flexon" data-company="Aristo">Flexon</option>
+                        <option value="Aceclofenac 100mg" data-company="Cipla">Aceclofenac</option>
+                        <option value="Saridon" data-company="Bayer">Saridon</option>
+                    </optgroup>
+                    <optgroup label="Antibiotics">
+                        <option value="Amoxicillin 500mg" data-company="Cipla">Amoxicillin 500mg</option>
+                        <option value="Azithromycin 500mg" data-company="Mankind">Azithromycin 500mg</option>
+                        <option value="Augmentin 625 Duo" data-company="GSK">Augmentin 625 Duo</option>
+                    </optgroup>
+                    <optgroup label="Acidity & Gas">
+                        <option value="Pan-D" data-company="Alkem">Pan-D</option>
+                        <option value="Pantocid 40" data-company="Sun Pharma">Pantocid 40</option>
+                    </optgroup>
+                    <optgroup label="Vitamins & Immunity">
+                        <option value="Limcee Vitamin C" data-company="Abbott">Limcee Vitamin C</option>
+                        <option value="Becosules Capsules" data-company="Pfizer">Becosules</option>
+                    </optgroup>
+                    <optgroup label="Fitness & Supplements">
+                        <option value="Whey Protein Iso-Zero" data-company="MuscleBlaze">Whey Protein Iso-Zero</option>
+                        <option value="Creatine Monohydrate" data-company="GNC">Creatine Monohydrate</option>
+                    </optgroup>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-300">Company / Brand (Auto-filled)</label>
+                <input type="text" id="companyInput" name="company" value="{{ medicine.company }}" readonly required class="mt-1 block w-full p-2.5 bg-gray-800 border border-gray-700 rounded-lg text-gray-400 font-semibold focus:outline-none cursor-not-allowed">
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-300">Quantity</label>
+                    <input type="number" name="quantity" min="1" value="{{ medicine.quantity }}" required class="mt-1 block w-full p-2.5 bg-gray-800 border border-gray-700 rounded-lg text-white focus:ring-2 focus:ring-yellow-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-300">Price (₹)</label>
+                    <input type="number" step="0.01" name="price" value="{{ medicine.price }}" required class="mt-1 block w-full p-2.5 bg-gray-800 border border-gray-700 rounded-lg text-white focus:ring-2 focus:ring-yellow-500 focus:outline-none">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-300">Expiry Date</label>
+                <input type="date" name="expiry_date" value="{{ medicine.expiry_date }}" required class="mt-1 block w-full p-2.5 bg-gray-800 border border-gray-700 rounded-lg text-white focus:ring-2 focus:ring-yellow-500 focus:outline-none">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-300">Storage Location</label>
+                <select name="location" required class="mt-1 block w-full p-2.5 bg-gray-800 border border-gray-700 rounded-lg text-white focus:ring-2 focus:ring-yellow-500 focus:outline-none">
+                    <option value="{{ medicine.location }}" selected>{{ medicine.location }} (Current)</option>
+                    <optgroup label="Rack A (Main)">
+                        <option value="Rack A - Shelf 1">Rack A - Shelf 1</option>
+                        <option value="Rack A - Shelf 2">Rack A - Shelf 2</option>
+                        <option value="Rack A - Shelf 3">Rack A - Shelf 3</option>
+                    </optgroup>
+                    <optgroup label="Rack B (Secondary)">
+                        <option value="Rack B - Shelf 1">Rack B - Shelf 1</option>
+                        <option value="Rack B - Shelf 2">Rack B - Shelf 2</option>
+                        <option value="Rack B - Shelf 3">Rack B - Shelf 3</option>
+                    </optgroup>
+                    <optgroup label="Front Counter & Fridge">
+                        <option value="Counter - Drawer 1">Counter - Drawer 1</option>
+                        <option value="Counter - Drawer 2">Counter - Drawer 2</option>
+                        <option value="Main Cold Fridge ❄️">Main Cold Fridge ❄️</option>
+                        <option value="Bulk Storage Room">Bulk Storage Room</option>
+                    </optgroup>
+                </select>
+            </div>
+
+            <div class="flex space-x-3 pt-4">
+                <a href="/" class="w-1/2 bg-gray-800 text-gray-300 text-center py-2.5 rounded-lg border border-gray-700 hover:bg-gray-750 transition font-semibold">Cancel</a>
+                <button type="submit" class="w-1/2 bg-yellow-500 text-gray-950 py-2.5 rounded-lg hover:bg-yellow-600 transition font-bold shadow-lg shadow-yellow-500/10">Update</button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        function updateCompany() {
+            var select = document.getElementById("medSelect");
+            var selectedOption = select.options[select.selectedIndex];
+            var company = selectedOption.getAttribute("data-company");
+            if(company) {
+                document.getElementById("companyInput").value = company;
+            }
+        }
+    </script>
+
+</body>
+</html>
